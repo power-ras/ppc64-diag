@@ -141,8 +141,11 @@ add_callout(struct event *event, char pri, int type, char *proc, char *loc,
 	struct sl_callout *callout, *tail;
 
 	callout = calloc(1, sizeof(*callout));
-	if (!callout)
-		goto mem_fail;
+	if (!callout) {
+		log_msg(event, "%s: calloc failed for callout, %s",
+			__func__, strerror(errno));
+		return;
+	}
 
 	callout->priority = pri;
 	callout->type = type;

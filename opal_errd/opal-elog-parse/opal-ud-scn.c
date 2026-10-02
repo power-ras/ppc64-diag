@@ -29,8 +29,10 @@ int parse_ud_scn(struct opal_ud_scn **r_ud,
 	}
 
 	ud = malloc(len);
-	if (!ud)
+	if (!ud) {
+		fprintf(stderr, "%s: failed to allocate memory for UD section\n", __func__);
 		return -ENOMEM;
+	}
 
 	ud->v6hdr = *hdr;
 	memcpy(ud->data, bufud->data, len - offsetof(struct opal_ud_scn, data));

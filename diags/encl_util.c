@@ -105,7 +105,7 @@ open_sg_device(const char *encl)
 	snprintf(dev_sg, PATH_MAX, "/dev/%s", encl);
 	fd = open(dev_sg, O_RDWR);
 	if (fd < 0)
-		perror(dev_sg);
+		fprintf(stderr, "%s: open failed: %s\n", dev_sg, strerror(errno));
 	return fd;
 }
 
@@ -137,12 +137,12 @@ read_page2_from_file(const char *path, bool display_error_msg,
 	f = fopen(path, "r");
 	if (!f) {
 		if (display_error_msg || errno != ENOENT)
-			perror(path);
+			fprintf(stderr, "%s: open failed: %s\n", path, strerror(errno));
 		return -1;
 	}
 	if (fread(pg, size, 1, f) != 1) {
 		if (display_error_msg)
-			perror(path);
+			fprintf(stderr, "%s: read failed: %s\n", path, strerror(errno));
 		fclose(f);
 		return -2;
 	}
@@ -246,6 +246,8 @@ do_ses_cmd(int fd, uint8_t cmd, uint8_t page_nr, uint8_t flags,
 	struct sense_data_t sense_data;
 	sg_io_hdr_t hdr;
 	int i, rc;
+	int ioctl_rc = 0;
+	int saved_errno = 0;
 
 	 /*
 	  * scsi_command_range command_length data_length_msb
@@ -283,7 +285,10 @@ do_ses_cmd(int fd, uint8_t cmd, uint8_t page_nr, uint8_t flags,
 		hdr.pack_id = 0;
 		hdr.usr_ptr = 0;
 
+		errno = 0;
 		rc = ioctl(fd, SG_IO, &hdr);
+		saved_errno = errno;
+		ioctl_rc = rc;		/* raw ioctl result, before SCSI mapping */
 
 		if ((rc == 0) && (hdr.masked_status == CHECK_CONDITION))
 			rc = CHECK_CONDITION;
@@ -293,6 +298,20 @@ do_ses_cmd(int fd, uint8_t cmd, uint8_t page_nr, uint8_t flags,
 		if (rc == 0 || hdr.host_status == 1)
 			break;
 	}
+
+	if (ioctl_rc != 0)
+		fprintf(stderr, "SG_IO ioctl failed for cmd 0x%02x: %s\n",
+			cmd, strerror(saved_errno));
+	else if (rc == CHECK_CONDITION)
+		fprintf(stderr,
+			"SCSI cmd 0x%02x returned CHECK CONDITION: "
+			"status=0x%02x sb_len_wr=%d\n",
+			cmd, hdr.status, hdr.sb_len_wr);
+	else if (rc != 0)
+		fprintf(stderr,
+			"SCSI cmd 0x%02x failed: host_status=0x%x "
+			"driver_status=0x%x\n",
+			cmd, hdr.host_status, hdr.driver_status);
 
 	return rc;
 }

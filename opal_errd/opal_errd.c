@@ -623,6 +623,15 @@ static int process_elog(const char *elog_path, const char *output)
 			goto err;
 		}
 
+		/* Unexpected EOF would cause an infinite loop because sz would
+		 * never reach bufsz.
+		 */
+		if (readsz == 0) {
+			syslog(LOG_ERR, "Unexpected EOF while reading elog: %s\n",
+			       elog_raw_path);
+			goto err;
+		}
+
 		sz += readsz;
 	} while(sz != bufsz);
 

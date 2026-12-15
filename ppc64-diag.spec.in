@@ -72,7 +72,7 @@ mkdir -p $RPM_BUILD_ROOT/var/log/ppc64_diag/diag_disk
 %doc /usr/share/doc/%{name}/COPYING
 %doc /usr/share/doc/%{name}/README.md
 %doc /usr/share/man/man8/*
-%{_sbindir}
+%{_sbindir}/*
 %dir /etc/%{name}
 %dir /var/log/ppc64-diag
 %dir /var/log/ppc64-diag/diag_disk
